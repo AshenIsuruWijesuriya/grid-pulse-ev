@@ -57,6 +57,9 @@ def main() -> None:
     ap.add_argument("--config", type=Path, default=bgs.DEFAULT_CONFIG)
     ap.add_argument("--sessions", type=int, nargs="+", default=[1000, 3000, 10000, 30000])
     ap.add_argument("--outdir", type=Path, default=PROJECT_ROOT / "results/experiments")
+    ap.add_argument("--repeats", type=int, default=1,
+                    help="session draws per size (seeds seed..seed+repeats-1); solve time depends "
+                         "on the draw, so NFR1 should be judged on the worst repeat")
     args = ap.parse_args()
 
     cfg = bgs.load_config(args.config)
@@ -65,13 +68,18 @@ def main() -> None:
     risk = signal["curtailment_risk_mw"].groupby(signal.index.normalize()).sum()
     days = [d for d in rx.schedulable_days(base) if risk.get(d, 0) > 0]
     day = max(days, key=lambda d: risk[d])          # hardest day: largest risk window
-    rows = [run_one(day, signal, cfg, n, int(cfg["sessions"]["seed"])) for n in args.sessions]
+    seed0 = int(cfg["sessions"]["seed"])
+    rows = [{**run_one(day, signal, cfg, n, seed0 + r), "seed": seed0 + r}
+            for n in args.sessions for r in range(args.repeats)]
     df = pd.DataFrame(rows)
     df.insert(0, "day", str(day.date()))
-    if len(df) > 1:
-        # Empirical growth exponent: total_s ~ sessions^k
-        k = np.polyfit(np.log(df["sessions"]), np.log(df["total_s"]), 1)[0]
-        print(f"runtime grows as sessions^{k:.2f}")
+    if df["sessions"].nunique() > 1:
+        # Empirical growth exponent of the worst draw per size: total_s ~ sessions^k
+        worst = df.groupby("sessions")["total_s"].max()
+        k = np.polyfit(np.log(worst.index), np.log(worst.to_numpy()), 1)[0]
+        print(f"worst-draw runtime grows as sessions^{k:.2f}")
+    if args.repeats > 1:
+        print(df.groupby("sessions")["total_s"].agg(["min", "median", "max"]).to_string())
     args.outdir.mkdir(parents=True, exist_ok=True)
     df.to_csv(args.outdir / "scaling_benchmark.csv", index=False)
     (args.outdir / "scaling_benchmark_machine.json").write_text(json.dumps(
