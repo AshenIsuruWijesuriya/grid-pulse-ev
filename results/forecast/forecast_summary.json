@@ -1,0 +1,413 @@
+{
+  "status": "Day-ahead forecast; solar uses archived GFS irradiance forecasts; central scenario parameters are provisional",
+  "issue_time": "00:00 local, day-ahead",
+  "selection": {
+    "choose_on_months": [
+      7,
+      8,
+      9
+    ],
+    "rule": "rolling origin (fit on all earlier months, predict the next); lowest MAE on common hours; persistence unless beaten"
+  },
+  "train_months": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "test_months": [
+    10,
+    11,
+    12
+  ],
+  "selection_accuracy": {
+    "demand_system_mw": {
+      "persistence": {
+        "n": 1966,
+        "mae": 126.07,
+        "rmse": 195.68,
+        "skill_vs_persistence": 0.0
+      },
+      "seasonal_naive": {
+        "n": 1966,
+        "mae": 122.18,
+        "rmse": 172.81,
+        "skill_vs_persistence": 0.031
+      },
+      "ridge": {
+        "n": 1966,
+        "mae": 87.55,
+        "rmse": 117.76,
+        "skill_vs_persistence": 0.306
+      },
+      "gbm": {
+        "n": 1966,
+        "mae": 81.97,
+        "rmse": 106.24,
+        "skill_vs_persistence": 0.35
+      }
+    },
+    "solar_available_mw": {
+      "persistence": {
+        "n": 2208,
+        "mae": 17.4,
+        "rmse": 34.94,
+        "skill_vs_persistence": 0.0
+      },
+      "seasonal_naive": {
+        "n": 2208,
+        "mae": 24.66,
+        "rmse": 47.81,
+        "skill_vs_persistence": -0.417
+      },
+      "ridge": {
+        "n": 2208,
+        "mae": 17.09,
+        "rmse": 32.02,
+        "skill_vs_persistence": 0.018
+      },
+      "gbm": {
+        "n": 2208,
+        "mae": 20.95,
+        "rmse": 39.82,
+        "skill_vs_persistence": -0.204
+      },
+      "ridge_nwp": {
+        "n": 2208,
+        "mae": 15.08,
+        "rmse": 28.3,
+        "skill_vs_persistence": 0.133
+      },
+      "gbm_nwp": {
+        "n": 2208,
+        "mae": 18.39,
+        "rmse": 34.57,
+        "skill_vs_persistence": -0.057
+      }
+    },
+    "wind_mw": {
+      "persistence": {
+        "n": 1966,
+        "mae": 35.0,
+        "rmse": 47.41,
+        "skill_vs_persistence": 0.0
+      },
+      "seasonal_naive": {
+        "n": 1966,
+        "mae": 56.31,
+        "rmse": 73.73,
+        "skill_vs_persistence": -0.609
+      },
+      "ridge": {
+        "n": 1966,
+        "mae": 33.15,
+        "rmse": 43.99,
+        "skill_vs_persistence": 0.053
+      },
+      "gbm": {
+        "n": 1966,
+        "mae": 52.95,
+        "rmse": 68.64,
+        "skill_vs_persistence": -0.513
+      }
+    },
+    "must_take_mw": {
+      "persistence": {
+        "n": 1966,
+        "mae": 28.74,
+        "rmse": 39.56,
+        "skill_vs_persistence": 0.0
+      },
+      "seasonal_naive": {
+        "n": 1966,
+        "mae": 63.38,
+        "rmse": 73.73,
+        "skill_vs_persistence": -1.205
+      },
+      "ridge": {
+        "n": 1966,
+        "mae": 36.16,
+        "rmse": 48.03,
+        "skill_vs_persistence": -0.258
+      },
+      "gbm": {
+        "n": 1966,
+        "mae": 31.44,
+        "rmse": 41.6,
+        "skill_vs_persistence": -0.094
+      }
+    }
+  },
+  "holdout_accuracy": {
+    "demand_system_mw": {
+      "persistence": {
+        "n": 2006,
+        "mae": 130.21,
+        "rmse": 189.53,
+        "mape_pct": 6.99,
+        "skill_vs_persistence": 0.0
+      },
+      "seasonal_naive": {
+        "n": 2006,
+        "mae": 122.59,
+        "rmse": 169.02,
+        "mape_pct": 6.74,
+        "skill_vs_persistence": 0.059
+      },
+      "ridge": {
+        "n": 2006,
+        "mae": 89.41,
+        "rmse": 115.36,
+        "mape_pct": 4.94,
+        "skill_vs_persistence": 0.313
+      },
+      "gbm": {
+        "n": 2006,
+        "mae": 73.37,
+        "rmse": 102.09,
+        "mape_pct": 3.94,
+        "skill_vs_persistence": 0.437
+      }
+    },
+    "solar_available_mw": {
+      "persistence": {
+        "n": 2208,
+        "mae": 23.56,
+        "rmse": 49.14,
+        "skill_vs_persistence": 0.0
+      },
+      "seasonal_naive": {
+        "n": 2208,
+        "mae": 38.37,
+        "rmse": 77.75,
+        "skill_vs_persistence": -0.629
+      },
+      "ridge": {
+        "n": 2208,
+        "mae": 23.05,
+        "rmse": 45.32,
+        "skill_vs_persistence": 0.022
+      },
+      "gbm": {
+        "n": 2208,
+        "mae": 28.61,
+        "rmse": 56.51,
+        "skill_vs_persistence": -0.214
+      },
+      "ridge_nwp": {
+        "n": 2208,
+        "mae": 19.45,
+        "rmse": 36.33,
+        "skill_vs_persistence": 0.174
+      },
+      "gbm_nwp": {
+        "n": 2208,
+        "mae": 23.27,
+        "rmse": 46.41,
+        "skill_vs_persistence": 0.012
+      }
+    },
+    "wind_mw": {
+      "persistence": {
+        "n": 2006,
+        "mae": 34.83,
+        "rmse": 47.44,
+        "skill_vs_persistence": 0.0
+      },
+      "seasonal_naive": {
+        "n": 2006,
+        "mae": 62.44,
+        "rmse": 78.06,
+        "skill_vs_persistence": -0.793
+      },
+      "ridge": {
+        "n": 2006,
+        "mae": 31.49,
+        "rmse": 41.97,
+        "skill_vs_persistence": 0.096
+      },
+      "gbm": {
+        "n": 2006,
+        "mae": 35.25,
+        "rmse": 45.1,
+        "skill_vs_persistence": -0.012
+      }
+    },
+    "must_take_mw": {
+      "persistence": {
+        "n": 2006,
+        "mae": 25.69,
+        "rmse": 35.53,
+        "skill_vs_persistence": 0.0
+      },
+      "seasonal_naive": {
+        "n": 2006,
+        "mae": 52.38,
+        "rmse": 65.51,
+        "skill_vs_persistence": -1.039
+      },
+      "ridge": {
+        "n": 2006,
+        "mae": 22.0,
+        "rmse": 30.6,
+        "skill_vs_persistence": 0.144
+      },
+      "gbm": {
+        "n": 2006,
+        "mae": 34.16,
+        "rmse": 46.22,
+        "skill_vs_persistence": -0.33
+      }
+    }
+  },
+  "selected_model_per_target": {
+    "demand_system_mw": "gbm",
+    "solar_available_mw": "ridge_nwp",
+    "wind_mw": "ridge",
+    "must_take_mw": "persistence"
+  },
+  "selected_model_per_target_without_nwp": {
+    "demand_system_mw": "gbm",
+    "solar_available_mw": "ridge",
+    "wind_mw": "ridge",
+    "must_take_mw": "persistence"
+  },
+  "nwp": {
+    "source": "Open-Meteo Previous Runs API, ecmwf_ifs025, archived forecasts",
+    "variable": "shortwave_radiation_previous_day1/2 (W/m^2), mean of colombo, hambantota, jaffna",
+    "rule": "day-1 value if its run + publication delay <= 00:00 local on the day, else day 2",
+    "publication_delay_hours": 8,
+    "source_choice_on_selection_months": {
+      "ecmwf_ifs025": {
+        "ridge_nwp": {
+          "n": 2208,
+          "mae": 15.08,
+          "rmse": 28.3,
+          "skill_vs_persistence": 0.133
+        },
+        "gbm_nwp": {
+          "n": 2208,
+          "mae": 18.39,
+          "rmse": 34.57,
+          "skill_vs_persistence": -0.057
+        },
+        "persistence": {
+          "n": 2208,
+          "mae": 17.4,
+          "rmse": 34.94,
+          "skill_vs_persistence": 0.0
+        }
+      },
+      "gfs_seamless": {
+        "ridge_nwp": {
+          "n": 2208,
+          "mae": 16.36,
+          "rmse": 30.86,
+          "skill_vs_persistence": 0.06
+        },
+        "gbm_nwp": {
+          "n": 2208,
+          "mae": 18.84,
+          "rmse": 35.47,
+          "skill_vs_persistence": -0.083
+        },
+        "persistence": {
+          "n": 2208,
+          "mae": 17.4,
+          "rmse": 34.94,
+          "skill_vs_persistence": 0.0
+        }
+      }
+    },
+    "daylight_hours_without_forecast_filled_with_persistence": 952,
+    "day2_only_holdout": {
+      "model": "ridge_nwp",
+      "persistence": {
+        "n": 2208,
+        "mae": 23.56,
+        "rmse": 49.14,
+        "skill_vs_persistence": 0.0
+      },
+      "freshest_public": {
+        "n": 2208,
+        "mae": 19.45,
+        "rmse": 36.33,
+        "skill_vs_persistence": 0.174
+      },
+      "day2_only": {
+        "n": 2208,
+        "mae": 20.99,
+        "rmse": 39.92,
+        "skill_vs_persistence": 0.109
+      }
+    }
+  },
+  "holdout_curtailment_risk_detection": {
+    "persistence": {
+      "hours": 2006,
+      "actual_risk_hours": 61,
+      "forecast_risk_hours": 46,
+      "precision": 0.196,
+      "recall": 0.148,
+      "risk_mae_mw": 9.74,
+      "actual_risk_mwh": 12626.9,
+      "forecast_risk_mwh": 8142.0
+    },
+    "seasonal_naive": {
+      "hours": 2006,
+      "actual_risk_hours": 61,
+      "forecast_risk_hours": 55,
+      "precision": 0.382,
+      "recall": 0.344,
+      "risk_mae_mw": 8.61,
+      "actual_risk_mwh": 12626.9,
+      "forecast_risk_mwh": 11953.5
+    },
+    "ridge": {
+      "hours": 2006,
+      "actual_risk_hours": 61,
+      "forecast_risk_hours": 6,
+      "precision": 1.0,
+      "recall": 0.098,
+      "risk_mae_mw": 5.96,
+      "actual_risk_mwh": 12626.9,
+      "forecast_risk_mwh": 672.3
+    },
+    "gbm": {
+      "hours": 2006,
+      "actual_risk_hours": 61,
+      "forecast_risk_hours": 28,
+      "precision": 0.607,
+      "recall": 0.279,
+      "risk_mae_mw": 6.03,
+      "actual_risk_mwh": 12626.9,
+      "forecast_risk_mwh": 2931.9
+    },
+    "selected_per_target": {
+      "hours": 2006,
+      "actual_risk_hours": 61,
+      "forecast_risk_hours": 36,
+      "precision": 0.917,
+      "recall": 0.541,
+      "risk_mae_mw": 4.11,
+      "actual_risk_mwh": 12626.9,
+      "forecast_risk_mwh": 6685.1
+    },
+    "selected_without_nwp": {
+      "hours": 2006,
+      "actual_risk_hours": 61,
+      "forecast_risk_hours": 32,
+      "precision": 0.781,
+      "recall": 0.41,
+      "risk_mae_mw": 5.08,
+      "actual_risk_mwh": 12626.9,
+      "forecast_risk_mwh": 4844.2
+    }
+  },
+  "lomo_note": "leave-one-month-out predictions saved for scheduling; mild seasonal look-ahead"
+}

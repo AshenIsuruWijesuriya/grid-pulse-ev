@@ -1,0 +1,58 @@
+dimension,value,strategy,absorbed_mwh,curtailment_risk_mwh,mean_evening_peak_increase_mw,mean_delay_min,completion_rate,undeclared_completion_rate,constraint_violations,days,dropped_days,ranking_preserved,curtailment_aware_not_outranked
+NLmin (MW),240,uncontrolled,25.44,88.86,12.79,0.0,0.9983,0.9985,0,39,3,True,True
+NLmin (MW),240,solar_following,38.13,88.86,8.79,44.5,1.0,1.0,0,39,3,True,True
+NLmin (MW),240,curtailment_aware,38.13,88.86,5.13,7.8,1.0,1.0,0,39,3,True,True
+NLmin (MW),380,uncontrolled,101.35,836.27,12.79,0.0,0.9983,0.9985,0,39,3,True,True
+NLmin (MW),380,solar_following,125.32,836.27,8.79,44.5,1.0,1.0,0,39,3,True,True
+NLmin (MW),380,curtailment_aware,125.32,836.27,5.13,8.0,1.0,1.0,0,39,3,True,True
+NLmin (MW),520,uncontrolled,234.12,2791.07,12.79,0.0,0.9983,0.9985,0,39,3,True,True
+NLmin (MW),520,solar_following,270.19,2791.07,8.79,44.5,1.0,1.0,0,39,3,True,True
+NLmin (MW),520,curtailment_aware,270.19,2791.07,5.13,8.3,1.0,1.0,0,39,3,True,True
+NLmin (MW),650,uncontrolled,284.04,5535.4,12.79,0.0,0.9984,0.9984,0,31,11,True,True
+NLmin (MW),650,solar_following,325.17,5535.4,9.36,44.1,1.0,1.0,0,31,11,True,True
+NLmin (MW),650,curtailment_aware,325.17,5535.4,5.13,8.8,1.0,1.0,0,31,11,True,True
+NLmin (MW),780,uncontrolled,379.02,9106.28,12.79,0.0,0.9983,0.9985,0,39,3,False,True
+NLmin (MW),780,solar_following,409.76,9106.28,8.79,44.5,1.0,1.0,0,39,3,False,True
+NLmin (MW),780,curtailment_aware,428.39,9106.28,5.13,9.2,1.0,1.0,0,39,3,False,True
+SNSP limit,off,uncontrolled,234.12,2791.07,12.79,0.0,0.9983,0.9985,0,39,3,True,True
+SNSP limit,off,solar_following,270.19,2791.07,8.79,44.5,1.0,1.0,0,39,3,True,True
+SNSP limit,off,curtailment_aware,270.19,2791.07,5.13,8.3,1.0,1.0,0,39,3,True,True
+SNSP limit,0.5,uncontrolled,465.39,14845.01,12.79,0.0,0.9983,0.9985,0,39,3,False,True
+SNSP limit,0.5,solar_following,546.93,14845.01,8.79,44.5,1.0,1.0,0,39,3,False,True
+SNSP limit,0.5,curtailment_aware,548.79,14845.01,5.13,11.6,1.0,1.0,0,39,3,False,True
+SNSP limit,0.65,uncontrolled,234.12,2791.07,12.79,0.0,0.9983,0.9985,0,39,3,True,True
+SNSP limit,0.65,solar_following,269.74,2791.07,8.79,44.5,1.0,1.0,0,39,3,True,True
+SNSP limit,0.65,curtailment_aware,270.19,2791.07,5.13,8.3,1.0,1.0,0,39,3,True,True
+SNSP limit,0.75,uncontrolled,234.12,2791.07,12.79,0.0,0.9983,0.9985,0,39,3,True,True
+SNSP limit,0.75,solar_following,270.19,2791.07,8.79,44.5,1.0,1.0,0,39,3,True,True
+SNSP limit,0.75,curtailment_aware,270.19,2791.07,5.13,8.3,1.0,1.0,0,39,3,True,True
+Scenario year,2026,uncontrolled,0.0,0.0,12.79,0.0,0.9983,0.9985,0,39,3,False,True
+Scenario year,2026,solar_following,0.0,0.0,8.75,44.5,1.0,1.0,0,39,3,False,True
+Scenario year,2026,curtailment_aware,0.0,0.0,5.13,7.6,1.0,1.0,0,39,3,False,True
+Scenario year,2027,uncontrolled,70.18,450.98,12.79,0.0,0.9983,0.9985,0,39,3,False,True
+Scenario year,2027,solar_following,80.71,450.98,8.66,44.5,1.0,1.0,0,39,3,False,True
+Scenario year,2027,curtailment_aware,86.57,450.98,5.13,7.9,1.0,1.0,0,39,3,False,True
+Scenario year,2028,uncontrolled,234.12,2791.07,12.79,0.0,0.9983,0.9985,0,39,3,True,True
+Scenario year,2028,solar_following,270.19,2791.07,8.79,44.5,1.0,1.0,0,39,3,True,True
+Scenario year,2028,curtailment_aware,270.19,2791.07,5.13,8.3,1.0,1.0,0,39,3,True,True
+Scenario year,2030,uncontrolled,469.03,11538.3,12.79,0.0,0.9983,0.9985,0,39,3,False,True
+Scenario year,2030,solar_following,543.66,11538.3,8.79,44.5,1.0,1.0,0,39,3,False,True
+Scenario year,2030,curtailment_aware,549.98,11538.3,5.13,9.8,1.0,1.0,0,39,3,False,True
+Declared departure share,0.5,uncontrolled,159.41,1474.1,12.85,0.0,0.9985,0.9984,0,22,20,True,True
+Declared departure share,0.5,solar_following,178.22,1474.1,10.36,27.7,1.0,0.9999,0,22,20,True,True
+Declared departure share,0.5,curtailment_aware,178.22,1474.1,8.03,5.4,1.0,0.9999,0,22,20,True,True
+Declared departure share,0.8,uncontrolled,234.12,2791.07,12.79,0.0,0.9983,0.9985,0,39,3,True,True
+Declared departure share,0.8,solar_following,270.19,2791.07,8.79,44.5,1.0,1.0,0,39,3,True,True
+Declared departure share,0.8,curtailment_aware,270.19,2791.07,5.13,8.3,1.0,1.0,0,39,3,True,True
+Declared departure share,1.0,uncontrolled,234.12,2791.07,12.79,0.0,0.9983,,0,42,0,True,True
+Declared departure share,1.0,solar_following,279.35,2791.07,7.75,55.7,1.0,,0,42,0,True,True
+Declared departure share,1.0,curtailment_aware,279.35,2791.07,3.18,10.4,1.0,,0,42,0,True,True
+"Declared share, declared first rule",0.5,uncontrolled,234.12,2791.07,12.79,0.0,0.9983,0.9983,0,42,0,True,True
+"Declared share, declared first rule",0.5,solar_following,257.1,2791.07,10.22,27.9,0.9987,0.9974,0,42,0,True,True
+"Declared share, declared first rule",0.5,curtailment_aware,257.12,2791.07,8.02,5.1,0.9991,0.9981,0,42,0,True,True
+"Declared share, declared first rule",0.8,uncontrolled,234.12,2791.07,12.79,0.0,0.9983,0.9984,0,42,0,True,True
+"Declared share, declared first rule",0.8,solar_following,270.14,2791.07,8.71,44.6,0.9992,0.9958,0,42,0,True,True
+"Declared share, declared first rule",0.8,curtailment_aware,270.18,2791.07,5.13,8.2,0.9996,0.9978,0,42,0,True,True
+"Declared share, declared first rule",1.0,uncontrolled,234.12,2791.07,12.79,0.0,0.9983,,0,42,0,True,True
+"Declared share, declared first rule",1.0,solar_following,279.35,2791.07,7.75,55.7,1.0,,0,42,0,True,True
+"Declared share, declared first rule",1.0,curtailment_aware,279.35,2791.07,3.18,10.4,1.0,,0,42,0,True,True

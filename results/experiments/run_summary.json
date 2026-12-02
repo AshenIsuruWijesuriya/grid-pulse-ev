@@ -1,0 +1,428 @@
+{
+  "status": "PROVISIONAL scenario results; see config/scenarios.json _status",
+  "run_at": "2026-10-26T21:01:15",
+  "git_commit": "3a60413",
+  "config": {
+    "_status": "PROVISIONAL. Every value tagged 'provisional' is a placeholder for a sweep, NOT a cited or approved parameter. Replace it from Appendix C (docs/nlmin_derivation.md), Component 1, or supervisor decision before reporting results.",
+    "grid": {
+      "year": 2024,
+      "hourly_net_demand": "data/processed/grid/pucsl_2024_hourly_net_demand.csv",
+      "dispatch_15min": "data/processed/grid/pucsl_2024_consolidated_dispatch_15min.csv",
+      "ceb_monthly_reference": "docs/ceb_2024_monthly_reference.csv",
+      "nasa_sites": {
+        "colombo": "data/processed/solar/nasa_power_colombo_20231231_20250101_utc.csv",
+        "hambantota": "data/processed/solar/nasa_power_hambantota_20231231_20250101_utc.csv",
+        "jaffna": "data/processed/solar/nasa_power_jaffna_20231231_20250101_utc.csv"
+      },
+      "nwp_sources": {
+        "ecmwf_ifs025": {
+          "publication_delay_hours": 8,
+          "sites": {
+            "colombo": "data/processed/weather_forecast/openmeteo_ecmwf_ifs025_colombo_20231231_20250101_utc.csv",
+            "hambantota": "data/processed/weather_forecast/openmeteo_ecmwf_ifs025_hambantota_20231231_20250101_utc.csv",
+            "jaffna": "data/processed/weather_forecast/openmeteo_ecmwf_ifs025_jaffna_20231231_20250101_utc.csv"
+          }
+        },
+        "gfs_seamless": {
+          "publication_delay_hours": 5,
+          "sites": {
+            "colombo": "data/processed/weather_forecast/openmeteo_gfs_seamless_colombo_20231231_20250101_utc.csv",
+            "hambantota": "data/processed/weather_forecast/openmeteo_gfs_seamless_hambantota_20231231_20250101_utc.csv",
+            "jaffna": "data/processed/weather_forecast/openmeteo_gfs_seamless_jaffna_20231231_20250101_utc.csv"
+          }
+        }
+      },
+      "must_take_columns": [
+        "mini_hydro_mw",
+        "biomass_mw"
+      ],
+      "peak_band_fraction": 0.03,
+      "evening_hours": [
+        17,
+        23
+      ]
+    },
+    "nlmin_derivation": {
+      "coal_unit_net_mw": 270,
+      "coal_unit_min_mw": 150,
+      "coal_units_installed": 3,
+      "coal_source": "CEB LTGEP 2025-2044, Table 2.7, p. 2-10 (Lakvijaya: 3 x 270 MW used for studies; minimum operating level 150 MW)",
+      "spinning_reserve_share_of_demand": 0.05,
+      "reserve_source": "CEB LTGEP 2025-2044, planning assumption (l), p. 7-13",
+      "max_single_unit_share_of_demand": 0.25,
+      "single_unit_source": "CEB LTGEP 2025-2044, planning assumption (n), p. 7-13",
+      "snsp_planning_limit": 0.75,
+      "snsp_source": "CEB LTGEP 2025-2044, pp. 7-7, 7-13, 10-14",
+      "mini_hydro_source": "CEB LTGEP 2025-2044, p. 2-3: mini hydro plants are typically non-dispatchable run-of-river",
+      "stress_quantile": 0.02
+    },
+    "scenario_years": {
+      "_note": "CEB Long Term Generation Expansion Plan 2025-2044 (LTGEP), base case. Used by build_grid_scenario.ltgep_scenario.",
+      "installed_end_2023_mw": {
+        "solar": 953,
+        "wind": 267,
+        "must_take": 473
+      },
+      "installed_source": "LTGEP Table 2.1, p. 2-1 (solar 953 MW incl. 815 MW rooftop; wind 103.5 CEB + 163 IPP); must-take = mini hydro 419 + biomass/other 54 (Table 2.3, p. 2-7)",
+      "additions_2024_mw": {
+        "solar": 200,
+        "wind": 0,
+        "must_take": 0
+      },
+      "additions_2024_source": "assumption: the LTGEP plan starts in 2025; 2024 solar additions set to the plan's 2025 rate (150 MW embedded + 50 MW grid). Multipliers move by < 0.15 for 0-400 MW",
+      "additions_mw": {
+        "solar": {
+          "2025": 200,
+          "2026": 370,
+          "2027": 400,
+          "2028": 450,
+          "2029": 450,
+          "2030": 450
+        },
+        "wind": {
+          "2025": 10,
+          "2026": 90,
+          "2027": 260,
+          "2028": 200,
+          "2029": 150,
+          "2030": 150
+        },
+        "must_take": {
+          "2025": 20,
+          "2026": 25,
+          "2027": 30,
+          "2028": 40,
+          "2029": 40,
+          "2030": 40
+        }
+      },
+      "additions_source": "LTGEP Table E3, p. E-7: solar = distribution-connected embedded + grid-connected; must-take = mini hydro + biomass",
+      "net_generation_2024_gwh": 16802,
+      "net_generation_2024_source": "CEB Statistical Digest 2024, p. 1",
+      "net_generation_forecast_gwh": {
+        "2025": 17725,
+        "2026": 18650,
+        "2027": 19630,
+        "2028": 20662,
+        "2029": 21750,
+        "2030": 22927
+      },
+      "net_generation_source": "LTGEP Table 3.3 Base Demand Forecast, p. 3-11",
+      "not_modelled": "planned battery storage (LTGEP Table E3: 105 MW by 2026, 405 MW by 2029) and new gas plants' minimum loading; risk is before storage"
+    },
+    "central": {
+      "nlmin_mw": 520,
+      "nlmin_source": "derived (scripts/derive_nlmin.py): 2 coal units x 150 MW minimum (LTGEP Table 2.7) + 217 MW major hydro kept online (observed 2024 practice); pending CEB review",
+      "snsp_max": 0.75,
+      "snsp_source": "CEB LTGEP 2025-2044 planning limit, pp. 7-7, 7-13, 10-14; 2024 operation never exceeded 46%",
+      "scenario_year": 2028,
+      "scenario_year_source": "LTGEP base case; multipliers derived by build_grid_scenario.ltgep_scenario",
+      "sessions_per_day": 10000,
+      "sessions_per_day_source": "provisional: national public sessions/day; replace with Component 1 fleet scenario",
+      "sessions_per_station_per_day": 8,
+      "station_capacity_kw": 50,
+      "station_source": "provisional: 50 kW site connection shared by its charge points",
+      "declared_departure_fraction": 0.8,
+      "station_rule": "arrival_first",
+      "station_rule_source": "arrival_first keeps FR10 (every car full); declared_first is swept in SO6 and awaits a decision",
+      "kwh_per_km": 0.16,
+      "forecast_scenarios": 20,
+      "forecast_scenarios_source": "design choice: forecast + errors of the 20 nearest-date days of other months (sample average approximation); see results/experiments/robust_scenario_count.csv for 5-40",
+      "weights": {
+        "curtailment": 1.0,
+        "peak": 1.0,
+        "delay": 0.01
+      }
+    },
+    "sessions": {
+      "source": "parametric",
+      "source_note": "parametric = uncalibrated uniform draws (fallback). Set to 'gmm' with --acn-json once ACN-Data is downloaded.",
+      "parametric": {
+        "arrival_hour_range": [
+          7.0,
+          21.0
+        ],
+        "dwell_hours_range": [
+          2.0,
+          8.0
+        ],
+        "energy_kwh_range": [
+          6.0,
+          32.0
+        ],
+        "charger_kw": [
+          3.6,
+          7.2,
+          11.0
+        ],
+        "charger_probability": [
+          0.1,
+          0.75,
+          0.15
+        ]
+      },
+      "gmm_max_components": 8,
+      "seed": 42
+    },
+    "evaluation": {
+      "day_sample": "one schedulable day per ISO week; week k prefers weekday k mod 7 so weekends are represented",
+      "risk_days": "every schedulable day with curtailment risk in the central scenario year (absorption comparison and weight trade-off)",
+      "sweep_days": "the same days as the central comparison"
+    },
+    "sweeps": {
+      "nlmin_mw": [
+        240,
+        380,
+        520,
+        650,
+        780
+      ],
+      "snsp_max": [
+        null,
+        0.5,
+        0.65,
+        0.75
+      ],
+      "scenario_year": [
+        2026,
+        2027,
+        2028,
+        2030
+      ],
+      "declared_departure_fraction": [
+        0.5,
+        0.8,
+        1.0
+      ],
+      "peak_weight": [
+        0.0,
+        0.25,
+        1.0,
+        4.0,
+        16.0
+      ],
+      "delay_weight": [
+        0.0,
+        0.01,
+        0.1
+      ],
+      "forecast_scenarios": [
+        5,
+        10,
+        20,
+        40
+      ]
+    }
+  },
+  "scenario": {
+    "scenario_year": 2028,
+    "solar_multiplier": 2.2298,
+    "solar_mid_year_mw": 2348.0,
+    "wind_multiplier": 2.7228,
+    "wind_mid_year_mw": 727.0,
+    "must_take_multiplier": 1.2008,
+    "must_take_mid_year_mw": 568.0,
+    "demand_multiplier": 1.2297
+  },
+  "session_plausibility": {
+    "sessions": 480000,
+    "kwh_per_km_assumed": 0.16,
+    "implied_km_median": 109.1,
+    "implied_km_p95": 186.7,
+    "energy_kwh_mean": 17.86,
+    "dwell_h_mean": 5.0,
+    "energy_capped_share": 0.1686,
+    "declared_departure_share": 0.7996,
+    "data_origin": [
+      "synthetic_parametric_uncalibrated"
+    ]
+  },
+  "central_days": [
+    "2024-01-23",
+    "2024-01-30",
+    "2024-02-07",
+    "2024-02-15",
+    "2024-02-23",
+    "2024-03-10",
+    "2024-03-11",
+    "2024-03-19",
+    "2024-03-27",
+    "2024-04-04",
+    "2024-04-12",
+    "2024-04-20",
+    "2024-04-28",
+    "2024-04-29",
+    "2024-05-07",
+    "2024-05-15",
+    "2024-06-06",
+    "2024-07-05",
+    "2024-07-16",
+    "2024-07-23",
+    "2024-07-30",
+    "2024-08-07",
+    "2024-08-15",
+    "2024-08-23",
+    "2024-08-30",
+    "2024-09-06",
+    "2024-09-14",
+    "2024-09-17",
+    "2024-09-25",
+    "2024-10-03",
+    "2024-10-19",
+    "2024-10-27",
+    "2024-10-28",
+    "2024-11-05",
+    "2024-11-15",
+    "2024-11-23",
+    "2024-12-01",
+    "2024-12-28",
+    "2024-12-30"
+  ],
+  "dropped_days": [
+    {
+      "day": "2024-03-02",
+      "strategies": [
+        "solar_following",
+        "curtailment_aware",
+        "curtailment_aware_persistence",
+        "curtailment_aware_ml",
+        "curtailment_aware_robust"
+      ],
+      "status": [
+        "infeasible",
+        "infeasible",
+        "infeasible",
+        "infeasible",
+        "infeasible"
+      ]
+    },
+    {
+      "day": "2024-07-13",
+      "strategies": [
+        "solar_following",
+        "curtailment_aware",
+        "curtailment_aware_persistence",
+        "curtailment_aware_ml",
+        "curtailment_aware_robust"
+      ],
+      "status": [
+        "infeasible",
+        "infeasible",
+        "infeasible",
+        "infeasible",
+        "infeasible"
+      ]
+    },
+    {
+      "day": "2024-10-11",
+      "strategies": [
+        "solar_following",
+        "curtailment_aware",
+        "curtailment_aware_persistence",
+        "curtailment_aware_ml",
+        "curtailment_aware_robust"
+      ],
+      "status": [
+        "infeasible",
+        "infeasible",
+        "infeasible",
+        "infeasible",
+        "infeasible"
+      ]
+    }
+  ],
+  "so5_ranking": {
+    "by_absorption": [
+      [
+        "curtailment_aware",
+        "solar_following"
+      ],
+      [
+        "uncontrolled"
+      ]
+    ],
+    "by_evening_peak": [
+      [
+        "curtailment_aware"
+      ],
+      [
+        "solar_following"
+      ],
+      [
+        "uncontrolled"
+      ]
+    ]
+  },
+  "risk_days": [
+    "2024-02-04",
+    "2024-02-11",
+    "2024-04-14",
+    "2024-06-09",
+    "2024-09-17",
+    "2024-10-27",
+    "2024-11-03",
+    "2024-11-15",
+    "2024-12-01",
+    "2024-12-29"
+  ],
+  "risk_days_dropped": [],
+  "so5_risk_days_ranking": {
+    "by_absorption": [
+      [
+        "curtailment_aware"
+      ],
+      [
+        "solar_following"
+      ],
+      [
+        "uncontrolled"
+      ]
+    ],
+    "by_evening_peak": [
+      [
+        "curtailment_aware"
+      ],
+      [
+        "solar_following"
+      ],
+      [
+        "uncontrolled"
+      ]
+    ]
+  },
+  "robust_past_analog_days": [
+    "2024-04-14",
+    "2024-06-09",
+    "2024-09-17",
+    "2024-10-27",
+    "2024-11-03",
+    "2024-11-15",
+    "2024-12-01",
+    "2024-12-29"
+  ],
+  "so6_ranking_preserved_share": 0.737,
+  "so6_curtailment_aware_not_outranked_share": 1.0,
+  "so6_reference_ranking": {
+    "by_absorption": [
+      [
+        "curtailment_aware",
+        "solar_following"
+      ],
+      [
+        "uncontrolled"
+      ]
+    ],
+    "by_evening_peak": [
+      [
+        "curtailment_aware"
+      ],
+      [
+        "solar_following"
+      ],
+      [
+        "uncontrolled"
+      ]
+    ]
+  },
+  "runtime_s": 5978.8
+}

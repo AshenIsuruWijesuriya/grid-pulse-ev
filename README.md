@@ -78,10 +78,10 @@ Run from the project root once the PUCSL 2024 data are preprocessed and the NASA
 ### Prototype app (WBS 5.11, FR13)
 
 ```powershell
-.\.venv\Scripts\streamlit.exe run app\streamlit_app.py
+.\.venv\Scripts\streamlit.exe run app\streamlit_app.py --server.address localhost
 ```
 
-Opens at http://localhost:8501 (this computer only; see `.streamlit/config.toml`). It is written for people who have not read the method, so the strategies have plain names: *Charge on arrival* (today), *Charge when sunny* (current advice) and *Smart charging* (this research).
+Opens at http://localhost:8501 (this computer only; drop `--server.address localhost` to demo from another device on the same network). It is written for people who have not read the method, so the strategies have plain names: *Charge on arrival* (today), *Charge when sunny* (current advice) and *Smart charging* (this research).
 
 - **Start here:** the problem, the idea, who it is for, and the headline results of the full-year study.
 - **Plan a day:** pick a ready-made day or any usable 2024 day, a scenario year and the number of cars. The scheduler plans every car live and shows:
@@ -101,6 +101,16 @@ Opens at http://localhost:8501 (this computer only; see `.streamlit/config.toml`
 With the default settings, a day from the experiment uses exactly the experiment's sessions, so it reproduces the saved results. All page logic is in `scripts/dashboard_data.py`, which is tested and calls the same functions as the experiments. `tests/test_app.py` runs every page headless.
 
 Every assumed parameter is in `config/scenarios.json`. Values tagged `provisional` must be replaced or approved before results are reported.
+
+### Deploying the app (Streamlit Community Cloud)
+
+The app reads a few derived files: `data/processed/grid/grid_base_2024_hourly.csv`, `grid_forecast_2024_hourly.csv` and the saved tables in `results/experiments/`, `results/forecast/` and `results/grid_scenario/`. `.gitignore` allows exactly these files and nothing else under `data/` or `results/`. After a new run, commit them again so the deployed app matches.
+
+1. Push to GitHub, then at https://share.streamlit.io choose **Create app → Deploy a public app from GitHub**.
+2. Repository `AshenIsuruWijesuriya/grid-pulse-ev`, branch `main`, main file `app/streamlit_app.py`.
+3. Under **Advanced settings**, set Python **3.12** (the version tested here). Dependencies come from `requirements.txt`.
+
+Every push to `main` redeploys. The first start builds the session pool, so it takes a minute.
 
 ## Grid-data schema and audit
 

@@ -1,0 +1,7 @@
+strategy,days,sessions,ev_energy_mwh,curtailment_risk_mwh,absorbed_mwh,unabsorbed_mwh,absorbed_share_of_ev_energy,mean_daily_peak_mw,mean_daily_peak_increase_mw,mean_evening_peak_mw,mean_evening_peak_increase_mw,completion_rate,undeclared_completion_rate,unmet_kwh,mean_delay_min,p95_delay_min,shiftable_fraction,constraint_violations,solver_status,solver_s_total,solver_s_max_day,evening_peak_reduction_vs_uncontrolled_mw,evening_peak_reduction_pct_of_ev_increase,absorbed_gain_vs_uncontrolled_mwh
+uncontrolled,39,390000,6964.24,2791.07,234.12,2556.95,0.0336,2460.95,12.79,2460.95,12.79,0.9983,0.9985,217.18,0.0,0.0,0.6407,0,{'simulated': 39},0.0,0.0,0.0,0.0,0.0
+solar_following,39,390000,6964.46,2791.07,270.19,2520.88,0.0388,2456.95,8.79,2456.95,8.79,1.0,1.0,0.0,44.5,180.0,0.6407,0,{'optimal': 39},109.1,3.61,4.0,31.3,36.07
+curtailment_aware,39,390000,6964.46,2791.07,270.19,2520.88,0.0388,2453.28,5.13,2453.28,5.13,1.0,1.0,0.0,8.3,60.0,0.6407,0,{'optimal': 39},208.5,20.76,7.67,59.9,36.07
+curtailment_aware_persistence,39,390000,6964.46,2791.07,242.13,2548.93,0.0348,2455.06,6.9,2455.06,6.9,1.0,1.0,0.0,8.7,60.0,0.6407,0,{'optimal': 39},173.78,5.98,5.89,46.1,8.01
+curtailment_aware_ml,39,390000,6964.46,2791.07,250.17,2540.9,0.0359,2454.54,6.38,2454.54,6.38,1.0,1.0,0.0,8.5,60.0,0.6407,0,{'optimal': 39},190.17,15.53,6.41,50.1,16.05
+curtailment_aware_robust,39,390000,6964.46,2791.07,258.22,2532.85,0.0371,2453.51,5.36,2453.51,5.36,1.0,1.0,0.0,19.8,120.0,0.6407,0,{'optimal': 39},179.04,5.78,7.44,58.1,24.1

@@ -14,10 +14,9 @@ linkUnderline = false
 paddingTop = "1.5rem"
 paddingBottom = "3rem"
 
-[server]
-# Serve on this computer only. To demo from another device on the same network,
-# start with: streamlit run app\streamlit_app.py --server.address 0.0.0.0
-address = "localhost"
+# No [server] address here: Streamlit Community Cloud reads this file too and must
+# listen on all interfaces. To serve on this computer only, run with
+# --server.address localhost (see README.md).
 
 [browser]
 gatherUsageStats = false

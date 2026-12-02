@@ -9,5 +9,27 @@ data/processed/**/*
 !data/processed/**/.gitkeep
 results/*
 !results/.gitkeep
+# Derived inputs the deployed app reads (no raw data): see "Deploying the app" in README.md.
+!data/processed/grid/
+!data/processed/grid/grid_base_2024_hourly.csv
+!data/processed/grid/grid_forecast_2024_hourly.csv
+!results/experiments/
+results/experiments/*
+!results/experiments/so5_comparison.csv
+!results/experiments/so5_risk_days_comparison.csv
+!results/experiments/so5_risk_days_by_day.csv
+!results/experiments/so5_tradeoff.csv
+!results/experiments/so6_sensitivity.csv
+!results/experiments/scaling_benchmark.csv
+!results/experiments/robust_scenario_count.csv
+!results/experiments/run_summary.json
+!results/forecast/
+results/forecast/*
+!results/forecast/forecast_holdout_accuracy.csv
+!results/forecast/forecast_holdout_predictions.csv
+!results/forecast/forecast_summary.json
+!results/grid_scenario/
+results/grid_scenario/*
+!results/grid_scenario/grid_base_2024_diagnostics.json
 .env
 data/audit_backups/
