@@ -465,6 +465,37 @@ def plot_sensitivity(sens: pd.DataFrame, path: Path) -> None:
 # Main
 # --------------------------------------------------------------------------- #
 
+def apply_overrides(cfg: dict, scenario_year: int | None = None,
+                    sessions_per_day: int | None = None) -> dict:
+    """Apply command-line overrides to cfg["central"] in place; return what changed.
+
+    The config file is never edited, so a 2029 or fleet-size run cannot leave
+    the central configuration in a different state from the one documented.
+    """
+    changed = {}
+    if scenario_year is not None:
+        bgs.ltgep_scenario(cfg["scenario_years"], scenario_year)     # fails early on an unknown year
+        changed["scenario_year"] = int(scenario_year)
+    if sessions_per_day is not None:
+        if sessions_per_day < 1:
+            raise SystemExit("--sessions-per-day must be positive")
+        changed["sessions_per_day"] = int(sessions_per_day)
+    for k, v in changed.items():
+        cfg["central"][k] = v
+        cfg["central"][f"{k}_source"] = "command-line override for this run"
+    return changed
+
+
+def default_outdir(quick: bool, overrides: dict, risk_days_only: bool = False) -> str:
+    """results/experiments for the central run; a distinct folder for anything else."""
+    if quick:
+        return "results/experiments_quick"
+    tags = [f"y{overrides['scenario_year']}"] if "scenario_year" in overrides else []
+    tags += [f"s{overrides['sessions_per_day']}"] if "sessions_per_day" in overrides else []
+    tags += ["riskdays"] if risk_days_only else []
+    return "results/experiments" + ("_" + "_".join(tags) if tags else "")
+
+
 def git_commit() -> str:
     try:
         return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=PROJECT_ROOT,
@@ -483,19 +514,28 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=1,
                     help="worker processes that solve days in parallel")
     ap.add_argument("--outdir", type=Path, default=None,
-                    help="default results/experiments, or results/experiments_quick with --quick")
+                    help="default results/experiments, results/experiments_quick with --quick, "
+                         "or results/experiments_<overrides> when an override is given")
+    ap.add_argument("--scenario-year", type=int, default=None,
+                    help="override central.scenario_year (config file unchanged)")
+    ap.add_argument("--sessions-per-day", type=int, default=None,
+                    help="override central.sessions_per_day (fleet-size sweep)")
+    ap.add_argument("--risk-days-only", action="store_true",
+                    help="run only the risk-day comparison (no weekly sample, no sweeps)")
     args = ap.parse_args()
 
     t_start = time.perf_counter()
     cfg = bgs.load_config(args.config)
+    overrides = apply_overrides(cfg, args.scenario_year, args.sessions_per_day)
     c = cfg["central"]
     seed = int(cfg["sessions"]["seed"])
     base = load_base(cfg)
     ed = experiment_days(base, cfg, args.quick)
     days_all, central_days, risk_days = ed["schedulable"], ed["central"], ed["risk"]
     sweep_days, all_days = ed["sweep"], ed["all"]
-    # A smoke test must never overwrite the full results the app and documents read.
-    out = args.outdir or PROJECT_ROOT / ("results/experiments_quick" if args.quick else "results/experiments")
+    # A smoke test or an override run must never overwrite the central results the
+    # app and documents read.
+    out = args.outdir or PROJECT_ROOT / default_outdir(args.quick, overrides, args.risk_days_only)
     (out / "figures").mkdir(parents=True, exist_ok=True)
 
     gmm = None
@@ -526,17 +566,20 @@ def main() -> None:
     else:
         print("No forecast file; run forecast_grid.py to add the ML-forecast strategy.")
     pool = ProcessPoolExecutor(args.workers) if args.workers > 1 else None
-    res = run_case(central_days, sessions, central_signal, cfg, strategies, c["weights"],
-                   c["station_capacity_kw"], plans, pool)
-    comp = pd.DataFrame(res["metrics"]).T
-    comp.index.name = "strategy"
-    comp.to_csv(out / "so5_comparison.csv")
-    if res["loads"]:
-        pd.DataFrame(res["loads"]).to_csv(out / "so5_hourly_ev_load_mw.csv",
-                                          index_label="hour_start_local")
-    print(comp[["absorbed_mwh", "unabsorbed_mwh", "mean_evening_peak_increase_mw",
-                "evening_peak_reduction_vs_uncontrolled_mw", "completion_rate",
-                "mean_delay_min", "p95_delay_min", "constraint_violations"]].to_string())
+    if args.risk_days_only:
+        res = {"metrics": {}, "loads": {}, "days": [], "dropped_days": []}
+    else:
+        res = run_case(central_days, sessions, central_signal, cfg, strategies, c["weights"],
+                       c["station_capacity_kw"], plans, pool)
+        comp = pd.DataFrame(res["metrics"]).T
+        comp.index.name = "strategy"
+        comp.to_csv(out / "so5_comparison.csv")
+        if res["loads"]:
+            pd.DataFrame(res["loads"]).to_csv(out / "so5_hourly_ev_load_mw.csv",
+                                              index_label="hour_start_local")
+        print(comp[["absorbed_mwh", "unabsorbed_mwh", "mean_evening_peak_increase_mw",
+                    "evening_peak_reduction_vs_uncontrolled_mw", "completion_rate",
+                    "mean_delay_min", "p95_delay_min", "constraint_violations"]].to_string())
 
     # SO5 on every risk day: where absorption can differ at all
     rres = run_case(risk_days, sessions, central_signal, cfg, strategies, c["weights"],
@@ -569,6 +612,8 @@ def main() -> None:
         "status": "PROVISIONAL scenario results; see config/scenarios.json _status",
         "run_at": datetime.now().isoformat(timespec="seconds"),
         "git_commit": git_commit(),
+        "overrides": overrides,
+        "risk_days_only": args.risk_days_only,
         "config": cfg,
         "scenario": bgs.ltgep_scenario(cfg["scenario_years"], c["scenario_year"]),
         "session_plausibility": plaus,
@@ -580,7 +625,7 @@ def main() -> None:
         "so5_risk_days_ranking": ranking(rres["metrics"]),
     }
 
-    if not args.skip_sweeps:
+    if not (args.skip_sweeps or args.risk_days_only):
         sw = cfg["sweeps"]
         three = ["uncontrolled", "solar_following", "curtailment_aware"]
         rows = []
