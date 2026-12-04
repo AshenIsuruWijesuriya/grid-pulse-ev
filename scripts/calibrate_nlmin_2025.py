@@ -68,7 +68,7 @@ def hourly_observed(dispatch_15min: Path) -> pd.DataFrame:
     d.index = pd.to_datetime(d["interval_start_local"], utc=True).dt.tz_convert(TZ)
     d["dispatchable_mw"] = d[DISPATCHABLE].sum(axis=1)
     d["ok"] = d["interval_quality_status"] == "no_interval_flags"
-    h = d[["solar_mw", "dispatchable_mw"]].where(d["ok"]).resample("h").mean()
+    h = d[["solar_mw", "mini_hydro_mw", "dispatchable_mw"]].where(d["ok"]).resample("h").mean()
     n_ok = d["ok"].resample("h").sum()
     return h[n_ok == 4]
 
@@ -144,7 +144,10 @@ def load_events(path: Path) -> pd.DataFrame:
     for c in ("date_start", "date_end"):
         ev[c] = pd.to_datetime(ev[c])
     ev["verified"] = ev["verified_by_student"].str.strip().str.lower().eq("yes")
-    return ev
+    if "evidence_type" not in ev:
+        ev["evidence_type"] = "news_documented"
+    # Context rows (e.g. the 9 Feb blackout) are kept in the file for the record, never tested.
+    return ev[ev["evidence_type"] != "context_not_curtailment"].reset_index(drop=True)
 
 
 def event_floors(ev: pd.DataFrame, h: pd.DataFrame, t: pd.DataFrame, window=(10, 14)) -> pd.DataFrame:
@@ -152,10 +155,17 @@ def event_floors(ev: pd.DataFrame, h: pd.DataFrame, t: pd.DataFrame, window=(10,
     rows = []
     covered = set(t.index)
     for _, e in ev.iterrows():
-        for d in pd.date_range(e["date_start"], e["date_end"], freq="D"):
+        dates = pd.date_range(e["date_start"], e["date_end"], freq="D")
+        applies = e.get("applies_to", "") or "all_days"
+        if applies == "low_demand_days":          # a recurring weekend/holiday policy
+            dates = dates[low_demand_days(dates).to_numpy()]
+        elif applies != "all_days":
+            raise ValueError(f"{e['event_id']}: applies_to must be all_days or low_demand_days")
+        for d in dates:
             lo = int(e["hour_start_local"]) if e["hour_start_local"] else window[0]
             hi = int(e["hour_end_local"]) if e["hour_end_local"] else window[1]
             row = {"event_id": e["event_id"], "date": d.date(), "verified": bool(e["verified"]),
+                   "applies_to": applies, "evidence_type": e.get("evidence_type", "news_documented"),
                    "hours": f"{lo:02d}-{hi:02d}", "in_pucsl_coverage": d in covered}
             if d in covered:
                 day = h.loc[str(d.date())]
@@ -165,6 +175,85 @@ def event_floors(ev: pd.DataFrame, h: pd.DataFrame, t: pd.DataFrame, window=(10,
                            pucsl_clip_index=t.loc[d, "clip_index"],
                            pucsl_flags_held_back=bool(t.loc[d, "held_back"]))
             rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def hourly_shortfall(h: pd.DataFrame, ghi: pd.Series, t: pd.DataFrame,
+                     mh_ref_hours=(8, 10)) -> pd.DataFrame:
+    """Estimated curtailed output per hour, from references the operator did not set.
+
+    solar:      reference_yield(day) x irradiance - metered grid solar
+    mini hydro: the same day's mean over mh_ref_hours - metered mini hydro
+                (run-of-river output varies slowly within a day; checked by
+                mini_hydro_reference_check on ordinary weekdays)
+    Both are clipped at 0. A NaN reference leaves the hour NaN.
+    """
+    day = h.index.normalize().tz_localize(None)
+    ref_yield = t["reference_yield"].reindex(day).to_numpy()
+    sel = (h.index.hour >= mh_ref_hours[0]) & (h.index.hour < mh_ref_hours[1])
+    mh_ref = h["mini_hydro_mw"][sel].groupby(day[sel]).mean().reindex(day).to_numpy()
+    out = pd.DataFrame(index=h.index)
+    out["solar_short_mw"] = (ref_yield * ghi.reindex(h.index).to_numpy() / 1000 - h["solar_mw"]).clip(lower=0)
+    out["mini_hydro_short_mw"] = (mh_ref - h["mini_hydro_mw"]).clip(lower=0)
+    return out
+
+
+def mini_hydro_reference_check(h: pd.DataFrame, t: pd.DataFrame, window=(11, 14),
+                               mh_ref_hours=(8, 10)) -> dict:
+    """How well the morning level predicts the midday level on ordinary weekdays."""
+    day = h.index.normalize().tz_localize(None)
+    hr = h.index.hour
+    ref = h["mini_hydro_mw"][(hr >= mh_ref_hours[0]) & (hr < mh_ref_hours[1])].groupby(
+        day[(hr >= mh_ref_hours[0]) & (hr < mh_ref_hours[1])]).mean()
+    win = h["mini_hydro_mw"][(hr >= window[0]) & (hr < window[1])].groupby(
+        day[(hr >= window[0]) & (hr < window[1])]).mean()
+    ratio = (win / ref).dropna()
+    ordinary = t.index[~t["low_demand_day"] & ~t["system_event"]]
+    r = ratio[ratio.index.isin(ordinary)]
+    return {"ordinary_weekdays": int(len(r)), "median": round(float(r.median()), 3),
+            "p05": round(float(r.quantile(0.05)), 3), "p95": round(float(r.quantile(0.95)), 3),
+            "by_low_demand_day": {str(d.date()): round(float(v), 3)
+                                  for d, v in ratio[ratio.index.isin(t.index[t["low_demand_day"]])].items()}}
+
+
+def window_test(ev: pd.DataFrame, short: pd.DataFrame, t: pd.DataFrame,
+                daylight=(8, 16)) -> pd.DataFrame:
+    """Is the estimated curtailment inside each documented window, and beyond normal?
+
+    For each dated event day: mean shortfall (solar + mini hydro) inside the
+    documented hours and in the other daylight hours, and the same inside-window
+    figure on ordinary weekdays (the null: what reference error alone gives).
+    The falsifiable claim is inside >> outside on event days, and inside above
+    the ordinary-weekday p95.
+    """
+    total = short["solar_short_mw"] + short["mini_hydro_short_mw"]
+    day = total.index.normalize().tz_localize(None)
+    hr = total.index.hour
+    ordinary = t.index[~t["low_demand_day"] & ~t["system_event"]]
+    rows = []
+    for _, e in ev[ev["applies_to"] == "all_days"].iterrows():
+        if not (e["hour_start_local"] and e["hour_end_local"]):
+            continue
+        lo, hi = int(e["hour_start_local"]), int(e["hour_end_local"])
+        inside = (hr >= lo) & (hr < hi)
+        outside = (hr >= daylight[0]) & (hr < daylight[1]) & ~inside
+        null = total[inside & day.isin(ordinary)].groupby(day[inside & day.isin(ordinary)]).mean()
+        for d in pd.date_range(e["date_start"], e["date_end"], freq="D"):
+            on = day == d
+            if not (on & inside).any():
+                continue
+            s_in = short[on & inside].mean()
+            rows.append({"event_id": e["event_id"], "date": d.date(), "evidence_type": e["evidence_type"],
+                         "window": f"{lo:02d}-{hi:02d}",
+                         "inside_mw": round(float(total[on & inside].mean()), 1),
+                         "outside_mw": round(float(total[on & outside].mean()), 1),
+                         "inside_solar_mw": round(float(s_in["solar_short_mw"]), 1),
+                         "inside_mini_hydro_mw": round(float(s_in["mini_hydro_short_mw"]), 1),
+                         "ordinary_weekday_inside_p95_mw": round(float(null.quantile(0.95)), 1),
+                         "beyond_ordinary": bool(total[on & inside].mean() > null.quantile(0.95)),
+                         "hourly_total_mw": {int(k): round(float(v), 1) for k, v in
+                                             total[on & (hr >= daylight[0]) & (hr < daylight[1])]
+                                             .groupby(hr[on & (hr >= daylight[0]) & (hr < daylight[1])]).mean().items()}})
     return pd.DataFrame(rows)
 
 
@@ -214,7 +303,9 @@ def plot_floor(t: pd.DataFrame, ev_floors: pd.DataFrame, nlmin: float, path: Pat
                edgecolor=rx.COLORS["curtailment_aware"], linewidth=2,
                label="Grid solar held back (PUCSL meter)", zorder=2)
     if len(ev_floors) and "revealed_floor_min_mw" in ev_floors:
-        e = ev_floors.dropna(subset=["revealed_floor_min_mw"])
+        # Dated events only: a recurring policy row is not a report of curtailment on each day.
+        e = ev_floors[(ev_floors["applies_to"] == "all_days")
+                      & (ev_floors["evidence_type"] == "news_documented")].dropna(subset=["revealed_floor_min_mw"])
         e_days = pd.to_datetime(e["date"])
         ax.scatter(e_days, t.loc[e_days, "dispatchable_min_mw"], s=300, facecolor="none",
                    edgecolor=rx.COLORS["solar_following"], linewidth=2,
@@ -254,18 +345,28 @@ def main() -> None:
 
     cfg = bgs.load_config(args.config)
     h = hourly_observed(args.dispatch)
-    t = daily_table(h, irradiance(NASA_2025, h.index))
+    ghi = irradiance(NASA_2025, h.index)
+    t = daily_table(h, ghi)
     t["held_back"] = flag_held_back(t, args.max_clip, args.min_ghi)
     ev = load_events(args.events)
     floors = event_floors(ev, h, t)
+    short = hourly_shortfall(h, ghi, t)
+    wtest = window_test(ev, short, t)
 
     ok = t[~t["system_event"]]
     low = ok[ok["low_demand_day"]]
     pre, post = low[~low["post_blackout"]], low[low["post_blackout"]]
     held = ok[ok["held_back"]]
     in_cov = floors[floors["in_pucsl_coverage"]] if len(floors) else floors
-    verified_in_cov = in_cov[in_cov["verified"]] if len(in_cov) else in_cov
-    revealed = in_cov["revealed_floor_mean_mw"].tolist() if len(in_cov) else []
+    # Only news-documented dated events validate anything; a data-identified day
+    # (found by this script's own detector) is reported but never counted.
+    dated = (in_cov[(in_cov["applies_to"] == "all_days") & (in_cov["evidence_type"] == "news_documented")]
+             if len(in_cov) else in_cov)
+    data_only = (in_cov[(in_cov["applies_to"] == "all_days") & (in_cov["evidence_type"] != "news_documented")]
+                 if len(in_cov) else in_cov)
+    policy = in_cov[in_cov["applies_to"] == "low_demand_days"] if len(in_cov) else in_cov
+    verified_dated = dated[dated["verified"]] if len(dated) else dated
+    revealed = dated["revealed_floor_mean_mw"].tolist() if len(dated) else []
     candidates = sorted({round(v, -1) for v in revealed + held["dispatchable_mean_mw"].tolist()})
     nlmin_c = float(cfg["central"]["nlmin_mw"])
     summary = {
@@ -281,14 +382,36 @@ def main() -> None:
         "pucsl_held_back_days": [{"date": str(d.date()), "weekday": r["weekday"],
                                   "clip_index": r["clip_index"], "ghi_mean_w_m2": round(r["ghi_mean_w_m2"], 0),
                                   "dispatchable_mean_mw": round(r["dispatchable_mean_mw"], 0),
-                                  "documented": bool(len(floors) and (floors["date"] == d.date()).any())}
+                                  "dated_event": bool(len(dated) and (dated["date"] == d.date()).any()),
+                                  "policy_in_force": bool(len(policy) and (policy["date"] == d.date()).any())}
                                  for d, r in held.iterrows()],
-        "documented_events": floors.to_dict(orient="records"),
+        "dated_events": dated.to_dict(orient="records") if len(dated) else [],
+        "data_identified_days": data_only.to_dict(orient="records") if len(data_only) else [],
+        "window_test": wtest.to_dict(orient="records"),
+        "window_test_note": "Estimated curtailed output (solar from irradiance x local reference yield; mini "
+                            "hydro from the same day's 08:00-10:00 level) inside the documented window vs the "
+                            "other daylight hours, and against ordinary weekdays (reference error alone). "
+                            "Grid solar in PUCSL is only part of the curtailed fleet, so the MW are a floor.",
+        "mini_hydro_reference_check": mini_hydro_reference_check(h, t),
+        "recurring_policy_days_in_coverage": {
+            "days": int(len(policy)),
+            "revealed_floor_mean_mw": ({"lowest": float(policy["revealed_floor_mean_mw"].min()),
+                                        "median": float(policy["revealed_floor_mean_mw"].median()),
+                                        "highest": float(policy["revealed_floor_mean_mw"].max())}
+                                       if len(policy) else None),
+            "pucsl_flags_held_back": int(policy["pucsl_flags_held_back"].sum()) if len(policy) else 0,
+            "by_day": policy[["event_id", "date", "revealed_floor_min_mw", "revealed_floor_mean_mw",
+                              "pucsl_clip_index", "pucsl_flags_held_back"]].to_dict(orient="records")
+                      if len(policy) else [],
+            "note": "Days where a curtailment policy was reportedly in force, not confirmed events: CEB said "
+                    "'only when necessary'. Where the meter shows no hold-back and output is well above "
+                    "the other floors, the policy was probably not exercised that day.",
+        },
         "events_outside_pucsl_coverage": sorted({e for e, c in zip(floors.get("event_id", []),
                                                                      floors.get("in_pucsl_coverage", []))
                                                  if not c}),
-        "recall_of_pucsl_detector_on_verified_events": (
-            round(float(verified_in_cov["pucsl_flags_held_back"].mean()), 3) if len(verified_in_cov) else None),
+        "recall_of_pucsl_detector_on_verified_dated_events": (
+            round(float(verified_dated["pucsl_flags_held_back"].mean()), 3) if len(verified_dated) else None),
         "recall_note": "PUCSL excludes embedded plants, so cuts to them leave no trace in its solar column; "
                        "the revealed floor (dispatchable output) is the measurement, not this detector. "
                        "Precision is not computed: no report does not mean no curtailment.",
@@ -299,6 +422,9 @@ def main() -> None:
     args.outdir.mkdir(parents=True, exist_ok=True)
     t.round(2).to_csv(args.outdir / "daily_midday_operation_2025.csv")
     floors.to_csv(args.outdir / "event_revealed_floors.csv", index=False)
+    wtest.to_csv(args.outdir / "event_window_test.csv", index=False)
+    short.round(1).to_csv(args.outdir / "hourly_estimated_curtailment_2025.csv",
+                          index_label="hour_start_local")
     (args.outdir / "summary.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
     plot_floor(t, floors, nlmin_c, args.outdir / "revealed_floor_2025.png")
     print(json.dumps(summary, indent=2, default=str))

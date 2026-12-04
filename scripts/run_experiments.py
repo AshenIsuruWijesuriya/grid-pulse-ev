@@ -33,6 +33,12 @@ Usage
     .venv\\Scripts\\python.exe scripts\\run_experiments.py --workers 4   (full)
     .venv\\Scripts\\python.exe scripts\\run_experiments.py --quick    (4 days, smoke test;
                                                                      writes results/experiments_quick)
+    ... run_experiments.py --risk-days-only --scenario-year 2030 --workers 6
+                                    (writes results/experiments_y2030_riskdays)
+    ... run_experiments.py --risk-days-only --sessions-per-day 5000 --workers 6
+                                    (fleet-size sweep; results/experiments_s5000_riskdays)
+    Overrides change the configuration in memory only and are recorded in
+    run_summary.json; then run paired_strategy_stats.py on the by-day CSV.
 Outputs go to results/experiments/. Every figure is a provisional-scenario
 result until NLmin, SNSP, fleet volume and session data are replaced.
 """
@@ -466,7 +472,7 @@ def plot_sensitivity(sens: pd.DataFrame, path: Path) -> None:
 # --------------------------------------------------------------------------- #
 
 def apply_overrides(cfg: dict, scenario_year: int | None = None,
-                    sessions_per_day: int | None = None) -> dict:
+                    sessions_per_day: int | None = None, nlmin_mw: float | None = None) -> dict:
     """Apply command-line overrides to cfg["central"] in place; return what changed.
 
     The config file is never edited, so a 2029 or fleet-size run cannot leave
@@ -480,6 +486,10 @@ def apply_overrides(cfg: dict, scenario_year: int | None = None,
         if sessions_per_day < 1:
             raise SystemExit("--sessions-per-day must be positive")
         changed["sessions_per_day"] = int(sessions_per_day)
+    if nlmin_mw is not None:
+        if nlmin_mw < 0:
+            raise SystemExit("--nlmin must be non-negative")
+        changed["nlmin_mw"] = float(nlmin_mw)
     for k, v in changed.items():
         cfg["central"][k] = v
         cfg["central"][f"{k}_source"] = "command-line override for this run"
@@ -492,6 +502,7 @@ def default_outdir(quick: bool, overrides: dict, risk_days_only: bool = False) -
         return "results/experiments_quick"
     tags = [f"y{overrides['scenario_year']}"] if "scenario_year" in overrides else []
     tags += [f"s{overrides['sessions_per_day']}"] if "sessions_per_day" in overrides else []
+    tags += [f"n{overrides['nlmin_mw']:g}"] if "nlmin_mw" in overrides else []
     tags += ["riskdays"] if risk_days_only else []
     return "results/experiments" + ("_" + "_".join(tags) if tags else "")
 
@@ -520,13 +531,15 @@ def main() -> None:
                     help="override central.scenario_year (config file unchanged)")
     ap.add_argument("--sessions-per-day", type=int, default=None,
                     help="override central.sessions_per_day (fleet-size sweep)")
+    ap.add_argument("--nlmin", type=float, default=None,
+                    help="override central.nlmin_mw, e.g. the revealed post-blackout floor")
     ap.add_argument("--risk-days-only", action="store_true",
                     help="run only the risk-day comparison (no weekly sample, no sweeps)")
     args = ap.parse_args()
 
     t_start = time.perf_counter()
     cfg = bgs.load_config(args.config)
-    overrides = apply_overrides(cfg, args.scenario_year, args.sessions_per_day)
+    overrides = apply_overrides(cfg, args.scenario_year, args.sessions_per_day, args.nlmin)
     c = cfg["central"]
     seed = int(cfg["sessions"]["seed"])
     base = load_base(cfg)
